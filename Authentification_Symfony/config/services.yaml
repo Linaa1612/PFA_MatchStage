@@ -30,5 +30,7 @@ services:
     App\Repository\Interfaces\StudentProfileRepositoryInterface: '@App\Repository\Doctrine\DoctrineStudentProfileRepository'
     App\Repository\Interfaces\CompanyProfileRepositoryInterface: '@App\Repository\Doctrine\DoctrineCompanyProfileRepository'
 
+    #Depandancey Injection pour l'image 
+    App\Image\Interfaces\ImageUploaderInterface: '@App\Image\Service\ImageUploader'
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
