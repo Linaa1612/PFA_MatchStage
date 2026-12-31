@@ -17,9 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/v1/profiles')]
 final class StudentProfileController extends AbstractController
 {
-    public function __construct(
-        private readonly StudentProfileServiceInterface $studentProfileService
-    ) {
+    public function __construct(private readonly StudentProfileServiceInterface $studentProfileService){
     }
 
     #[Route('/student', name: 'create_student_profile', methods: ['POST'])]
