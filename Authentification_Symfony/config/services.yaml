@@ -32,5 +32,25 @@ services:
 
     #Depandancey Injection pour l'image 
     App\Image\Interfaces\ImageUploaderInterface: '@App\Image\Service\ImageUploader'
+    #Depandancey Injection pour JWT
+    App\Service\Interfaces\TokenServiceInterface: '@App\Service\TokenService'
+    # Dependency Injection pour l'authentification inter-services.
+    App\Service\Interfaces\InternalServiceAuthenticatorInterface: '@App\Service\InternalServiceAuthenticator'
+    # Dependency Injection pour la gestion de l'état des comptes.
+    App\Service\Interfaces\AccountStatusServiceInterface: '@App\Service\AccountStatusService'
+    # Permet d'injecter l'encodeur Lexik compatible avec les headers JWT.
+    Lexik\Bundle\JWTAuthenticationBundle\Encoder\HeaderAwareJWTEncoderInterface: '@lexik_jwt_authentication.encoder.lcobucci'
+
     # add more service definitions when explicit configuration is needed
+
+    #Grâce à autowire et autoconfigure, le service sera construit automatiquement avec ses deux 
+    #variables d'environnement. Le tag active son écoute de l'événement Lexik.
+    App\EventListener\JWTDecodedListener:
+        tags:
+            - {
+                name: kernel.event_listener,
+                event: lexik_jwt_authentication.on_jwt_decoded,
+                method: onJWTDecoded
+              }
     # please note that last definitions always *replace* previous ones
+
