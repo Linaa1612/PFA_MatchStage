@@ -7,6 +7,11 @@ security:
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
         users_in_memory: { memory: null }
+        
+        # Provider utilise par les routes API protegees par JWT.
+        app_user_provider:
+            id: App\Security\UserProvider
+
 
     firewalls:
         dev:
@@ -24,7 +29,19 @@ security:
             # https://symfony.com/doc/current/security/impersonating_user.html
             # switch_user: true
 
+        # Firewall API : authentification avec JWT.
+        api:
+            pattern: ^/api/v1
+            stateless: true
+            provider: app_user_provider
+            jwt: ~
+
     # Note: Only the *first* matching rule is applied
     access_control:
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
+        # Routes publiques : aucune authentification obligatoire.
+        - { path: ^/api/v1/(register|login)$, roles: PUBLIC_ACCESS }
+
+        # Toutes les autres routes API necessitent un JWT valide.
+        - { path: ^/api/v1, roles: IS_AUTHENTICATED_FULLY }

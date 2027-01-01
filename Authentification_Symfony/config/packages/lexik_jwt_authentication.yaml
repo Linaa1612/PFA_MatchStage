@@ -11,6 +11,10 @@ lexik_jwt_authentication:
     # Duree de vie du token : 10 minutes.
     token_ttl: 600
 
+    #Pour que LexikJWTAuthenticationBundle accepte kter mn 1 key public (pour rotation Token)
+    additional_public_keys:
+        - '%kernel.project_dir%/config/jwt/public.pem'
+
     # Configuration de l'algorithme de signature.
     encoder:
         signature_algorithm: RS256
@@ -25,3 +29,6 @@ lexik_jwt_authentication:
     # Notre choix : le logout ne blacklist pas l'Access Token.
     blocklist_token:
         enabled: false
+
+    # Lexik doit identifier l'utilisateur avec le claim sub.
+    user_id_claim: sub

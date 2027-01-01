@@ -4,7 +4,7 @@ namespace App\Service;
 
 use App\Entity\User;
 use App\Enum\UserRole;
-use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
+use Lexik\Bundle\JWTAuthenticationBundle\Encoder\HeaderAwareJWTEncoderInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
@@ -13,18 +13,21 @@ use App\Service\Interfaces\TokenServiceInterface;
 class TokenService implements TokenServiceInterface
 {
     public function __construct(
-        private  JWTEncoderInterface $jwtEncoder,
+    private readonly HeaderAwareJWTEncoderInterface  $jwtEncoder,
 
-        #[Autowire('%env(JWT_ISSUER)%')]
-        private readonly string $jwtIssuer,
+    #[Autowire('%env(JWT_ISSUER)%')]
+    private readonly string $jwtIssuer,
 
-        #[Autowire('%env(JWT_AUDIENCE)%')]
-        private readonly string $jwtAudience,
+    #[Autowire('%env(JWT_AUDIENCE)%')]
+    private readonly string $jwtAudience,
 
-        #[Autowire('%env(int:JWT_TTL)%')]
-        private readonly int $tokenTtl
-    ) {
-    }
+    #[Autowire('%env(int:JWT_TTL)%')]
+    private readonly int $tokenTtl,
+
+    #[Autowire('%env(JWT_ACTIVE_KID)%')]
+    private readonly string $activeKeyId
+) {
+}
 
     /**
      * Génère un Access Token pour un utilisateur authentifié.
@@ -51,8 +54,12 @@ class TokenService implements TokenServiceInterface
             ],
         ];
 
-        // Lexik signe le payload avec la clé privée RSA.
-        return $this->jwtEncoder->encode($payload);
+        // Ajouter le kid dans l'en-tête JOSE du JWT.
+        // Haka les microservices y3erfo achmen clé publique yesta3mlo.
+        return $this->jwtEncoder->encode($payload, [
+            'kid' => $this->activeKeyId,
+            'typ' => 'JWT',
+        ]);
     }
 
     /**
