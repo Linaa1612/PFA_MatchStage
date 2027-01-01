@@ -18,6 +18,13 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+
+        api:
+            pattern: ^/api/v1
+            stateless: true
+            provider: app_user_provider
+            jwt: ~
+            
         main:
             lazy: true
             provider: users_in_memory
@@ -30,11 +37,6 @@ security:
             # switch_user: true
 
         # Firewall API : authentification avec JWT.
-        api:
-            pattern: ^/api/v1
-            stateless: true
-            provider: app_user_provider
-            jwt: ~
 
     # Note: Only the *first* matching rule is applied
     access_control:
