@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
+    providers:
+        users_in_memory: { memory: null }
+        
+        # Provider utilise par les routes API protegees par JWT.
+        app_user_provider:
+            id: App\Security\UserProvider
+
+
+    firewalls:
+        dev:
+            # Ensure dev tools and static assets are always allowed
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            lazy: true
+            provider: users_in_memory
+            user_checker_on_refresh: true
+
+            # Activate different ways to authenticate:
+            # https://symfony.com/doc/current/security.html#the-firewall
+
+            # https://symfony.com/doc/current/security/impersonating_user.html
+            # switch_user: true
+
+        # Firewall API : authentification avec JWT.
+        api:
+            pattern: ^/api/v1
+            stateless: true
+            provider: app_user_provider
+            jwt: ~
+
+    # Note: Only the *first* matching rule is applied
+    access_control:
+        # - { path: ^/admin, roles: ROLE_ADMIN }
+        # - { path: ^/profile, roles: ROLE_USER }
+        # Routes publiques : aucune authentification obligatoire.
+        - { path: ^/api/v1/(register|login)$, roles: PUBLIC_ACCESS }
+
+        # Toutes les autres routes API necessitent un JWT valide.
+        - { path: ^/api/v1, roles: IS_AUTHENTICATED_FULLY }
