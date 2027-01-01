@@ -55,4 +55,20 @@ final class StudentProfileService implements StudentProfileServiceInterface
             $user->getId()
         );
     }
+    public function updateDescription(User $user,string $description): StudentProfile {
+
+            $profile = $this->studentProfileRepository->getByUserId(
+                $user->getId()
+            );
+
+            if ($profile === null) {
+                throw new DomainException('Student profile not found.');
+            }
+
+            $profile->setDescription($description);
+
+            $this->studentProfileRepository->save($profile);
+
+            return $profile;
+        }
 }

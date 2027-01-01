@@ -12,4 +12,5 @@ interface StudentProfileServiceInterface
 {
     public function createProfile(User $user,?string $description,?UploadedFile $photo): StudentProfile;
     public function getProfile(User $user): ?StudentProfile;
+    public function updateDescription(User $user,string $description): StudentProfile;
 }

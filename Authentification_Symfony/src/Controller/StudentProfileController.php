@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\DTO\UpdateStudentDescriptionDTO;
 use App\DTO\CreateStudentProfileDTO;
 use App\Entity\User;
 use App\Service\Interfaces\StudentProfileServiceInterface;
@@ -21,71 +22,104 @@ final class StudentProfileController extends AbstractController
     }
 
 
-#[Route('/student', name: 'create_student_profile', methods: ['POST'])]
-public function createStudentProfile(Request $request): JsonResponse
-{
-    $user = $this->getUser();
+    #[Route('/student', name: 'create_student_profile', methods: ['POST'])]
+    public function createStudentProfile(Request $request): JsonResponse
+    {
+        $user = $this->getUser();
 
-    if (!$user instanceof User) {
-        return $this->json([
-            'success' => false,
-            'message' => 'User not authenticated.'
-        ], Response::HTTP_UNAUTHORIZED);
-    }
+        if (!$user instanceof User) {
+            return $this->json([
+                'success' => false,
+                'message' => 'User not authenticated.'
+            ], Response::HTTP_UNAUTHORIZED);
+        }
 
-    $description = $request->request->get('description');
-    $photo = $request->files->get('photo');
+        $description = $request->request->get('description');
+        $photo = $request->files->get('photo');
 
-    $dto = new CreateStudentProfileDTO(
-        $description,
-        $photo
-    );
-
-    if ($dto->description !== null && !is_string($dto->description)) {
-        return $this->json([
-            'success' => false,
-            'message' => 'Description must be a string.'
-        ], Response::HTTP_BAD_REQUEST);
-    }
-
-    if ($dto->photo !== null && !$dto->photo instanceof UploadedFile) {
-        return $this->json([
-            'success' => false,
-            'message' => 'Invalid photo file.'
-        ], Response::HTTP_BAD_REQUEST);
-    }
-
-    try {
-        $profile = $this->studentProfileService->createProfile(
-            $user,
-            $dto->description,
-            $dto->photo
+        $dto = new CreateStudentProfileDTO(
+            $description,
+            $photo
         );
 
-        return $this->json([
-            'success' => true,
-            'message' => 'Student profile created successfully.',
-            'data' => [
-                'id' => $profile->getId()->toRfc4122(),
-                'description' => $profile->getDescription(),
-                'photo' => $profile->getPhoto()
-            ]
-        ], Response::HTTP_CREATED);
+        if ($dto->description !== null && !is_string($dto->description)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Description must be a string.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
 
-    } catch (DomainException $e) {
-        return $this->json([
-            'success' => false,
-            'message' => $e->getMessage()
-        ], Response::HTTP_CONFLICT);
+        if ($dto->photo !== null && !$dto->photo instanceof UploadedFile) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Invalid photo file.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $profile = $this->studentProfileService->createProfile(
+                $user,
+                $dto->description,
+                $dto->photo
+            );
+
+            return $this->json([
+                'success' => true,
+                'message' => 'Student profile created successfully.',
+                'data' => [
+                    'id' => $profile->getId()->toRfc4122(),
+                    'description' => $profile->getDescription(),
+                    'photo' => $profile->getPhoto()
+                ]
+            ], Response::HTTP_CREATED);
+
+        } catch (DomainException $e) {
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], Response::HTTP_CONFLICT);
+        }
     }
-}
 
 
 
 
 
-#[Route('/me', name: 'get_my_student_profile', methods: ['GET'])]
-public function getMyProfile(): JsonResponse
+    #[Route('/me', name: 'get_my_student_profile', methods: ['GET'])]
+    public function getMyProfile(): JsonResponse
+            {
+                $user = $this->getUser();
+
+                if (!$user instanceof User) {
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'User not authenticated.'
+                    ], Response::HTTP_UNAUTHORIZED);
+                }
+
+                $profile = $this->studentProfileService->getProfile($user);
+
+                if ($profile === null) {
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'Student profile not found.'
+                    ], Response::HTTP_NOT_FOUND);
+                }
+
+                return $this->json([
+                    'success' => true,
+                    'message' => 'Student profile retrieved successfully.',
+                    'data' => [
+                        'id' => $profile->getId()->toRfc4122(),
+                        'description' => $profile->getDescription(),
+                        'photo' => $profile->getPhoto(),
+                        'createdAt' => $profile->getCreatedAt()->format('Y-m-d H:i:s'),
+                        'updatedAt' => $profile->getUpdatedAt()->format('Y-m-d H:i:s')
+                    ]
+                ], Response::HTTP_OK);
+            }
+        #[Route('/student', name: 'update_student_description', methods: ['PUT'])]
+        public function updateStudentDescription(Request $request): JsonResponse
         {
             $user = $this->getUser();
 
@@ -96,25 +130,37 @@ public function getMyProfile(): JsonResponse
                 ], Response::HTTP_UNAUTHORIZED);
             }
 
-            $profile = $this->studentProfileService->getProfile($user);
+            $data = $request->toArray();
+            $description = $data['description'] ?? null;
 
-            if ($profile === null) {
+            if (!is_string($description) || trim($description) === '') {
                 return $this->json([
                     'success' => false,
-                    'message' => 'Student profile not found.'
-                ], Response::HTTP_NOT_FOUND);
+                    'message' => 'Description is required.'
+                ], Response::HTTP_BAD_REQUEST);
             }
 
-            return $this->json([
-                'success' => true,
-                'message' => 'Student profile retrieved successfully.',
-                'data' => [
-                    'id' => $profile->getId()->toRfc4122(),
-                    'description' => $profile->getDescription(),
-                    'photo' => $profile->getPhoto(),
-                    'createdAt' => $profile->getCreatedAt()->format('Y-m-d H:i:s'),
-                    'updatedAt' => $profile->getUpdatedAt()->format('Y-m-d H:i:s')
-                ]
-            ], Response::HTTP_OK);
+            $dto = new UpdateStudentDescriptionDTO($description);
+
+            try {
+                $profile = $this->studentProfileService->updateDescription(
+                    $user,
+                    $dto->description
+                );
+
+                return $this->json([
+                    'success' => true,
+                    'message' => 'Student description updated successfully.',
+                    'data' => [
+                        'description' => $profile->getDescription()
+                    ]
+                ], Response::HTTP_OK);
+
+            } catch (DomainException $e) {
+                return $this->json([
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ], Response::HTTP_NOT_FOUND);
+            }
         }
 }
