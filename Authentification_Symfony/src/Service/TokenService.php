@@ -100,7 +100,7 @@ class TokenService implements TokenServiceInterface
         }
 
         // Vérifier que le token est destiné à notre plateforme.
-        if ($payload['aud'] !== $this->jwtAudience) {
+        if (!in_array($this->jwtAudience, (array) $payload['aud'], true)) {
             throw new \InvalidArgumentException(
                 'Audience JWT invalide.'
             );

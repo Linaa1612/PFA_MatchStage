@@ -43,7 +43,7 @@ final class JWTDecodedListener
         }
 
         // Vérifier le destinataire du token.
-        if ($payload['aud'] !== $this->jwtAudience) {
+        if (!in_array($this->jwtAudience, (array) $payload['aud'], true)) {
             $event->markAsInvalid();
             return;
         }
