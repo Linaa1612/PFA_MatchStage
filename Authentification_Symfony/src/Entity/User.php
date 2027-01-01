@@ -75,6 +75,9 @@ class User
         $this->firstName = $firstName;
         $this->lastName = $lastName;
         $this->email = $email;
+        if ($phone !== $this->phone) {
+            $this->phoneVerified = false;
+        }
         $this->phone = $phone;
         $this->createdAt = new DateTimeImmutable();
     }

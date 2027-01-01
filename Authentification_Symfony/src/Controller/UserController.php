@@ -11,6 +11,9 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use App\DTO\UpdateAccountDTO;
+use App\Exception\AccountValidationException;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 
 #[AsController]
 #[Route('/api/v1/users')]
@@ -38,6 +41,36 @@ final class UserController
         return new JsonResponse([
             'success' => true,
             'message' => 'Account retrieved successfully',
+            'data' => $account,
+        ]);
+    }
+        #[Route('/me', name: 'api_users_update_me', methods: ['PATCH'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    public function updateMe(
+        #[CurrentUser] AuthenticatedUser $user,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] UpdateAccountDTO $dto,
+    ): JsonResponse {
+        try {
+            $account = $this->accountService->updateAccount($user->getUserIdentifier(), $dto);
+        } catch (AccountValidationException $e) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'errors' => $e->errors,
+            ], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        if ($account === null) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'User not found',
+                'errors' => [],
+            ], JsonResponse::HTTP_NOT_FOUND);
+        }
+
+        return new JsonResponse([
+            'success' => true,
+            'message' => 'Account updated successfully',
             'data' => $account,
         ]);
     }
