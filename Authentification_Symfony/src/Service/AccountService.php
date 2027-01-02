@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\DTO\ChangePasswordDTO;
 use App\DTO\UpdateAccountDTO;
 use App\DTO\UpdateAccountResponseDTO;
 use App\DTO\UserResponseDTO;
+use App\Entity\User;
 use App\Exception\AccountValidationException;
+use App\Exception\InvalidCurrentPasswordException;
 use App\Repository\Interfaces\UserRepositoryInterface;
 use App\Service\Interfaces\AccountServiceInterface;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class AccountService implements AccountServiceInterface
 {
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
+        private readonly PasswordHasherFactoryInterface $hasherFactory,
     ) {
     }
 
@@ -55,5 +60,27 @@ final class AccountService implements AccountServiceInterface
         $this->userRepository->save($user);
 
         return UpdateAccountResponseDTO::fromUser($user);
+    }
+
+    public function changePassword(string $userId, ChangePasswordDTO $dto): bool
+    {
+        $user = $this->userRepository->getById(Uuid::fromString($userId));
+
+        if ($user === null) {
+            return false;
+        }
+
+        $hasher = $this->hasherFactory->getPasswordHasher(User::class);
+        $hash = $user->getPasswordHash();
+
+        // An account without a password (OAuth) has no current password to check.
+        if ($hash === null || !$hasher->verify($hash, (string) $dto->currentPassword)) {
+            throw new InvalidCurrentPasswordException();
+        }
+
+        $user->setPasswordHash($hasher->hash((string) $dto->newPassword));
+        $this->userRepository->save($user);
+
+        return true;
     }
 }
