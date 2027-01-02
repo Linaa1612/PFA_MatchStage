@@ -1,0 +1,34 @@
+lexik_jwt_authentication:
+    # La cle privee sert uniquement a signer les tokens.
+    secret_key: '%env(resolve:JWT_SECRET_KEY)%'
+
+    # La cle publique sert a verifier les signatures.
+    public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
+
+    # Phrase secrete utilisee pour proteger la cle privee.
+    pass_phrase: '%env(JWT_PASSPHRASE)%'
+
+    # Duree de vie du token : 10 minutes.
+    token_ttl: 600
+
+    #Pour que LexikJWTAuthenticationBundle accepte kter mn 1 key public (pour rotation Token)
+    additional_public_keys:
+        - '%kernel.project_dir%/config/jwt/public.pem'
+
+    # Configuration de l'algorithme de signature.
+    encoder:
+        signature_algorithm: RS256
+
+    # Les tokens sont recus dans Authorization: Bearer.
+    token_extractors:
+        authorization_header:
+            enabled: true
+            prefix: Bearer
+            name: Authorization
+
+    # Notre choix : le logout ne blacklist pas l'Access Token.
+    blocklist_token:
+        enabled: false
+
+    # Lexik doit identifier l'utilisateur avec le claim sub.
+    user_id_claim: sub

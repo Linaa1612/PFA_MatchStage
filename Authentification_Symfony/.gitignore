@@ -9,4 +9,10 @@
 /public/bundles/
 /var/
 /vendor/
+# JWT - Secret keys
+/config/jwt/private.pem
 ###< symfony/framework-bundle ###
+
+###> lexik/jwt-authentication-bundle ###
+/config/jwt/*.pem
+###< lexik/jwt-authentication-bundle ###

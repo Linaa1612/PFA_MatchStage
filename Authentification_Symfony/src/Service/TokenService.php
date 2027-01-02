@@ -4,79 +4,154 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Entity\RefreshToken;
 use App\Entity\User;
-use App\Repository\Interfaces\RefreshTokenRepositoryInterface;
+use App\Enum\UserRole;
+use Lexik\Bundle\JWTAuthenticationBundle\Encoder\HeaderAwareJWTEncoderInterface;
+use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Uid\Uuid;
 use App\Service\Interfaces\TokenServiceInterface;
-use DateTimeImmutable;
-use RuntimeException;
 
 final class TokenService implements TokenServiceInterface
 {
     public function __construct(
-        private readonly RefreshTokenRepositoryInterface $tokens
+        private readonly HeaderAwareJWTEncoderInterface $jwtEncoder,
+
+        #[Autowire('%env(JWT_ISSUER)%')]
+        private readonly string $jwtIssuer,
+
+        #[Autowire('%env(JWT_AUDIENCE)%')]
+        private readonly string $jwtAudience,
+
+        #[Autowire('%env(int:JWT_TTL)%')]
+        private readonly int $tokenTtl,
+
+        #[Autowire('%env(JWT_ACTIVE_KID)%')]
+        private readonly string $activeKeyId
     ) {
     }
 
     /**
-     * Génère et enregistre un Refresh Token.
+     * Génère un Access Token pour un utilisateur authentifié.
+     *
+     * Kanakhdo les informations nécessaires men User
+     * bla ma ndakhlou des données personnelles f JWT.
      */
-    public function generateRefreshToken(User $user): string
+    public function generateAccessToken(User $user): string
     {
-        $plainToken = bin2hex(random_bytes(64));
+        $now = time();
 
-        $tokenHash = hash('sha256', $plainToken);
+        // Le payload contient uniquement les informations utiles.
+        $payload = [
+            'sub' => $user->getId()->toRfc4122(),   //Identifie user
+            'iss' => $this->jwtIssuer,              //l'émetteur
+            'aud' => $this->jwtAudience,            //destinataire
+            'iat' => $now,                          //Date de création
+            'exp' => $now + $this->tokenTtl,        //Date d'expiration
+            'jti' => Uuid::v4()->toRfc4122(),       //Identifiant du token
 
-        $expiresAt = new DateTimeImmutable('+7 days');
+            // Les rôles serviront pour les autorisations.
+            'roles' => [
+                $this->mapUserRole($user->getRole())
+            ],
+        ];
 
-        $refreshToken = new RefreshToken(
-            $user,
-            $tokenHash,
-            $expiresAt
-        );
-
-        $this->tokens->save($refreshToken);
-
-        return $plainToken;
+        // Ajouter le kid dans l'en-tête JOSE du JWT.
+        // Haka les microservices y3erfo achmen clé publique yesta3mlo.
+        return $this->jwtEncoder->encode($payload, [
+            'kid' => $this->activeKeyId,
+            'typ' => 'JWT',
+        ]);
     }
 
     /**
-     * Vérifie si un Refresh Token est valide.
+     * Vérifie un Access Token et retourne ses claims.
+     *
+     * Ila kan token invalide ou expiré, kanrefdoh.
      */
-    public function validateRefreshToken(string $plainToken): ?RefreshToken
+    public function validateAccessToken(string $token): array
     {
-        $tokenHash = hash('sha256', $plainToken);
+        try {
+            // Lexik vérifie la signature et les contraintes JWT.
+            $payload = $this->jwtEncoder->decode($token);
 
-        $refreshToken = $this->tokens->getByTokenHash($tokenHash);
+        } catch (JWTDecodeFailureException $exception) {
 
-        if ($refreshToken === null) {
-            return null;
+            // Ma kanexposiwch les détails internes de l'exception.
+            throw new \InvalidArgumentException(
+                'Token invalide ou expiré.'
+            );
         }
 
-        if ($refreshToken->getRevokedAt() !== null) {
-            return null;
+        // Vérifier la présence des claims obligatoires.
+        $requiredClaims = ['sub', 'iss', 'aud', 'iat', 'exp', 'jti'];
+
+        foreach ($requiredClaims as $claim) {
+            if (!isset($payload[$claim])) {
+                throw new \InvalidArgumentException(
+                    'Claim JWT obligatoire manquant.'
+                );
+            }
         }
 
-        if ($refreshToken->getExpiresAt() <= new DateTimeImmutable()) {
-            return null;
+        // Vérifier l'identité du service émetteur.
+        if ($payload['iss'] !== $this->jwtIssuer) {
+            throw new \InvalidArgumentException(
+                'Issuer JWT invalide.'
+            );
         }
 
-        return $refreshToken;
+        // Vérifier que le token est destiné à notre plateforme.
+        if (!in_array($this->jwtAudience, (array) $payload['aud'], true)) {
+            throw new \InvalidArgumentException(
+                'Audience JWT invalide.'
+            );
+        }
+
+        // Vérifier les types des claims temporels.
+        if (!is_int($payload['iat']) || !is_int($payload['exp'])) {
+            throw new \InvalidArgumentException(
+                'Claims temporels JWT invalides.'
+            );
+        }
+
+        // Vérifier que le token n'est pas encore expiré.
+        if ($payload['exp'] <= time()) {
+            throw new \InvalidArgumentException(
+                'Token expiré.'
+            );
+        }
+
+        // Un token ne doit pas avoir été émis dans le futur.
+        if ($payload['iat'] > time()) {
+            throw new \InvalidArgumentException(
+                'Date d emission JWT invalide.'
+            );
+        }
+
+        // Vérifier que les identifiants ne sont pas vides.
+        if (!is_string($payload['sub']) || $payload['sub'] === ''
+            || !is_string($payload['jti']) || $payload['jti'] === '') {
+            throw new \InvalidArgumentException(
+                'Identifiants JWT invalides.'
+            );
+        }
+
+        return $payload;
     }
 
     /**
-     * Révoque un Refresh Token.
+     * Transforme notre enum métier en rôle Symfony.
+     *
+     * Kan7awlo les valeurs S/A/E l roles mafhoumin
+     * f les microservices.
      */
-    public function revokeRefreshToken(string $plainToken): void
+    private function mapUserRole(UserRole $role): string
     {
-        $refreshToken = $this->validateRefreshToken($plainToken);
-
-        if ($refreshToken === null) {
-            throw new RuntimeException('Refresh token expired or invalid.');
-        }
-
-        $refreshToken->revoke();
-
-        $this->tokens->save($refreshToken);
+        return match ($role) {
+            UserRole::STAGAIRE => 'ROLE_STAGIAIRE',
+            UserRole::ENTREPRISE => 'ROLE_ENTREPRISE',
+            UserRole::ADMIN => 'ROLE_ADMIN',
+        };
     }
 }

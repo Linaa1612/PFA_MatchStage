@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Service\Interfaces;
 
 use App\Entity\User;
-use App\Entity\RefreshToken;
 
 interface TokenServiceInterface
 {
-    public function generateRefreshToken(User $user): string;
+    /**
+     * Génère un Access Token pour un utilisateur authentifié.
+     */
+    public function generateAccessToken(User $user): string;
 
-    public function validateRefreshToken(string $plainToken): ?RefreshToken;
-
-    public function revokeRefreshToken(string $plainToken): void;
+    /**
+     * Vérifie un Access Token et retourne ses claims.
+     */
+    public function validateAccessToken(string $token): array;
 }
