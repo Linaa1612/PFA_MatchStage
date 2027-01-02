@@ -16,4 +16,5 @@ interface RefreshTokenRepositoryInterface
     public function remove(RefreshToken $token): void;
 
     public function getAllByUser(User $user): array;
+    public function getByTokenHashForUpdate(string $tokenHash): ?RefreshToken;
 }

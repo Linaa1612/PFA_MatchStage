@@ -46,5 +46,14 @@ security:
         # Routes publiques : aucune authentification obligatoire.
         - { path: ^/api/v1/(register|login|set-password|token/validate), roles: PUBLIC_ACCESS }
 
+        - { path: ^/api/v1/(register|login)$, roles: PUBLIC_ACCESS }
+
+        - { path: ^/api/v1/oauth/(google|github)(/callback)?$, roles: PUBLIC_ACCESS }
+
+        # Refresh Token et Revoke
+        - { path: ^/api/v1/auth/token/(refresh|revoke)$, roles: PUBLIC_ACCESS }
+
+         
+
         # Toutes les autres routes API necessitent un JWT valide.
         - { path: ^/api/v1, roles: IS_AUTHENTICATED_FULLY }
