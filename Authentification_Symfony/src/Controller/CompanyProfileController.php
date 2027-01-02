@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\DTO\CreateCompanyProfileDTO;
+use App\Entity\User;
+use App\Service\Interfaces\CompanyProfileServiceInterface;
+use DomainException;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/api/v1/profiles')]
+final class CompanyProfileController extends AbstractController
+{
+    public function __construct(
+        private readonly CompanyProfileServiceInterface $companyProfileService
+    ) {
+    }
+
+    #[Route('/company', name: 'create_company_profile', methods: ['POST'])]
+    public function createCompanyProfile(Request $request): JsonResponse
+    {
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            return $this->json([
+                'success' => false,
+                'message' => 'User not authenticated.'
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $companyName = $request->request->get('companyName');
+        $logo = $request->files->get('logo');
+
+        if (!is_string($companyName) || trim($companyName) === '') {
+            return $this->json([
+                'success' => false,
+                'message' => 'Company name is required.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($logo !== null && !$logo instanceof UploadedFile) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Invalid logo file.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $dto = new CreateCompanyProfileDTO(
+            trim($companyName),
+            $logo,
+            $request->request->get('description'),
+            $request->request->get('sector'),
+            $request->request->get('address'),
+            $request->request->get('city'),
+            $request->request->get('website'),
+            $request->request->get('contactPhone'),
+            $request->request->get('contactEmail')
+        );
+
+        try {
+            $profile = $this->companyProfileService->createProfile(
+                $user,
+                $dto
+            );
+
+            return $this->json([
+                'success' => true,
+                'message' => 'Company profile created successfully.',
+                'data' => [
+                    'id' => $profile->getId()->toRfc4122(),
+                    'companyName' => $profile->getCompanyName(),
+                    'logo' => $profile->getLogo(),
+                    'description' => $profile->getDescription(),
+                    'sector' => $profile->getSector(),
+                    'address' => $profile->getAddress(),
+                    'city' => $profile->getCity(),
+                    'website' => $profile->getWebsite(),
+                    'contactPhone' => $profile->getContactPhone(),
+                    'contactEmail' => $profile->getContactEmail()
+                ]
+            ], Response::HTTP_CREATED);
+
+        } catch (DomainException $e) {
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], Response::HTTP_CONFLICT);
+        } catch (\RuntimeException $e) {
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], Response::HTTP_BAD_REQUEST);
+        }
+    }
+    #[Route('/company/me', name: 'get_my_company_profile', methods: ['GET'])]
+     public function getMyCompanyProfile(): JsonResponse
+     {
+         $user = $this->getUser();
+
+         if (!$user instanceof User) {
+             return $this->json([
+                 'success' => false,
+                 'message' => 'User not authenticated.'
+             ], Response::HTTP_UNAUTHORIZED);
+         }
+
+         $profile = $this->companyProfileService->getProfile($user);
+
+         if ($profile === null) {
+             return $this->json([
+                 'success' => false,
+                 'message' => 'Company profile not found.'
+             ], Response::HTTP_NOT_FOUND);
+         }
+
+         return $this->json([
+             'success' => true,
+             'message' => 'Company profile retrieved successfully.',
+             'data' => [
+                 'id' => $profile->getId()->toRfc4122(),
+                 'companyName' => $profile->getCompanyName(),
+                 'logo' => $profile->getLogo(),
+                 'description' => $profile->getDescription(),
+                 'sector' => $profile->getSector(),
+                 'address' => $profile->getAddress(),
+                 'city' => $profile->getCity(),
+                 'website' => $profile->getWebsite(),
+                 'contactPhone' => $profile->getContactPhone(),
+                 'contactEmail' => $profile->getContactEmail(),
+                 'createdAt' => $profile->getCreatedAt()->format('Y-m-d H:i:s'),
+                 'updatedAt' => $profile->getUpdatedAt()->format('Y-m-d H:i:s')
+             ]
+         ], Response::HTTP_OK);
+     }
+}

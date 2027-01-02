@@ -163,4 +163,51 @@ final class StudentProfileController extends AbstractController
                 ], Response::HTTP_NOT_FOUND);
             }
         }
+        #[Route('/student/photo', name: 'update_student_photo', methods: ['POST'])]
+        public function updateStudentPhoto(Request $request): JsonResponse
+        {
+            $user = $this->getUser();
+
+            if (!$user instanceof User) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'User not authenticated.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
+
+            $photo = $request->files->get('photo');
+
+            if (!$photo instanceof UploadedFile) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Photo is required.'
+                ], Response::HTTP_BAD_REQUEST);
+            }
+
+            try {
+                $profile = $this->studentProfileService->updatePhoto(
+                    $user,
+                    $photo
+                );
+
+                return $this->json([
+                    'success' => true,
+                    'message' => 'Student photo updated successfully.',
+                    'data' => [
+                        'photo' => $profile->getPhoto()
+                    ]
+                ], Response::HTTP_OK);
+
+            } catch (DomainException $e) {
+                return $this->json([
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ], Response::HTTP_NOT_FOUND);
+            } catch (\RuntimeException $e) {
+                return $this->json([
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ], Response::HTTP_BAD_REQUEST);
+            }
+        }
 }
