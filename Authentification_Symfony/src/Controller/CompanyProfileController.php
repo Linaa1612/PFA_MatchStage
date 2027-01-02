@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-
+use App\DTO\UpdateCompanyProfileDTO;
 #[Route('/api/v1/profiles')]
 final class CompanyProfileController extends AbstractController
 {
@@ -138,5 +138,45 @@ final class CompanyProfileController extends AbstractController
                  'updatedAt' => $profile->getUpdatedAt()->format('Y-m-d H:i:s')
              ]
          ], Response::HTTP_OK);
+     }
+     #[Route('/company', name: 'update_company_profile', methods: ['PUT'])]
+     public function updateProfile(Request $request): JsonResponse
+     {
+         $user = $this->getUser();
+
+         if (!$user instanceof User) {
+             return $this->json(['message' => 'Unauthorized'], 401);
+         }
+
+         $data = $request->toArray();
+
+         $dto = new UpdateCompanyProfileDTO(
+             $data['companyName'] ?? null,
+             $data['description'] ?? null,
+             $data['sector'] ?? null,
+             $data['address'] ?? null,
+             $data['city'] ?? null,
+             $data['website'] ?? null,
+             $data['contactPhone'] ?? null,
+             $data['contactEmail'] ?? null
+         );
+
+         try {
+             $profile = $this->companyProfileService->updateProfile($user, $dto);
+
+             return $this->json([
+                 'message' => 'Company profile updated successfully.',
+                 'companyName' => $profile->getCompanyName(),
+                 'description' => $profile->getDescription(),
+                 'sector' => $profile->getSector(),
+                 'address' => $profile->getAddress(),
+                 'city' => $profile->getCity(),
+                 'website' => $profile->getWebsite(),
+                 'contactPhone' => $profile->getContactPhone(),
+                 'contactEmail' => $profile->getContactEmail(),
+             ]);
+         } catch (DomainException $e) {
+             return $this->json(['message' => $e->getMessage()], 404);
+         }
      }
 }
