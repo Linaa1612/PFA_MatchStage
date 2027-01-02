@@ -11,4 +11,5 @@ use App\Entity\User;
 interface CompanyProfileServiceInterface
 {
     public function createProfile(User $user,CreateCompanyProfileDTO $dto): CompanyProfile;
+    public function getProfile(User $user): ?CompanyProfile;
 }

@@ -99,4 +99,44 @@ final class CompanyProfileController extends AbstractController
             ], Response::HTTP_BAD_REQUEST);
         }
     }
+    #[Route('/company/me', name: 'get_my_company_profile', methods: ['GET'])]
+     public function getMyCompanyProfile(): JsonResponse
+     {
+         $user = $this->getUser();
+
+         if (!$user instanceof User) {
+             return $this->json([
+                 'success' => false,
+                 'message' => 'User not authenticated.'
+             ], Response::HTTP_UNAUTHORIZED);
+         }
+
+         $profile = $this->companyProfileService->getProfile($user);
+
+         if ($profile === null) {
+             return $this->json([
+                 'success' => false,
+                 'message' => 'Company profile not found.'
+             ], Response::HTTP_NOT_FOUND);
+         }
+
+         return $this->json([
+             'success' => true,
+             'message' => 'Company profile retrieved successfully.',
+             'data' => [
+                 'id' => $profile->getId()->toRfc4122(),
+                 'companyName' => $profile->getCompanyName(),
+                 'logo' => $profile->getLogo(),
+                 'description' => $profile->getDescription(),
+                 'sector' => $profile->getSector(),
+                 'address' => $profile->getAddress(),
+                 'city' => $profile->getCity(),
+                 'website' => $profile->getWebsite(),
+                 'contactPhone' => $profile->getContactPhone(),
+                 'contactEmail' => $profile->getContactEmail(),
+                 'createdAt' => $profile->getCreatedAt()->format('Y-m-d H:i:s'),
+                 'updatedAt' => $profile->getUpdatedAt()->format('Y-m-d H:i:s')
+             ]
+         ], Response::HTTP_OK);
+     }
 }
