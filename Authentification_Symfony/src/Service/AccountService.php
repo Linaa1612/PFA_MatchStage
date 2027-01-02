@@ -15,6 +15,7 @@ use App\Repository\Interfaces\UserRepositoryInterface;
 use App\Service\Interfaces\AccountServiceInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Uid\Uuid;
+use App\DTO\AdminUserResponseDTO;
 
 final class AccountService implements AccountServiceInterface
 {
@@ -82,5 +83,14 @@ final class AccountService implements AccountServiceInterface
         $this->userRepository->save($user);
 
         return true;
+    }
+    public function listUsers(int $page, int $limit): array
+    {
+        return [
+            'items' => array_map(AdminUserResponseDTO::fromUser(...), $this->userRepository->getPage($page, $limit)),
+            'page' => $page,
+            'limit' => $limit,
+            'total' => $this->userRepository->countAll(),
+        ];
     }
 }

@@ -16,6 +16,8 @@ use App\Exception\AccountValidationException;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use App\DTO\ChangePasswordDTO;
 use App\Exception\InvalidCurrentPasswordException;
+use App\DTO\ListUsersQueryDTO;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 
 #[AsController]
 #[Route('/api/v1/users')]
@@ -93,5 +95,16 @@ final class UserController
         }
 
         return new JsonResponse(['success' => true, 'message' => 'Password changed successfully', 'data' => null]);
+    }
+    #[Route('', name: 'api_users_list', methods: ['GET'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function list(
+        #[MapQueryString(validationFailedStatusCode: 400)] ListUsersQueryDTO $query = new ListUsersQueryDTO(),
+    ): JsonResponse {
+        return new JsonResponse([
+            'success' => true,
+            'message' => 'Users retrieved successfully',
+            'data' => $this->accountService->listUsers($query->page, $query->limit),
+        ]);
     }
 }

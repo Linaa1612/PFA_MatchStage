@@ -20,12 +20,13 @@ final class AccountValidationListener
         $messages = [
             'api_users_update_me' => 'Invalid account information',
             'api_users_change_password' => 'Invalid password information',
+            'api_users_list' => 'Invalid pagination parameters',
         ];
         $route = $event->getRequest()->attributes->get('_route');
 
         if (!isset($messages[$route])
             || !$exception instanceof HttpExceptionInterface
-            || !in_array($exception->getStatusCode(), [400, 415, 422], true)
+            || !in_array($exception->getStatusCode(), [400, 415, 422, 403], true)
         ) {
             return;
         }
@@ -41,7 +42,7 @@ final class AccountValidationListener
 
         $event->setResponse(new JsonResponse([
             'success' => false,
-            'message' => $messages[$route],
+            'message' => $exception->getStatusCode() === 403 ? 'Access denied' : $messages[$route],
             'errors' => $errors,
         ], JsonResponse::HTTP_BAD_REQUEST));
     }

@@ -16,4 +16,5 @@ interface AccountServiceInterface
     public function updateAccount(string $userId, UpdateAccountDTO $dto): ?UpdateAccountResponseDTO;
 
     public function changePassword(string $userId, ChangePasswordDTO $dto): bool;
+    public function listUsers(int $page, int $limit): array;
 }
