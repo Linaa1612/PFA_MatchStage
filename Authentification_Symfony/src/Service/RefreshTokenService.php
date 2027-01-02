@@ -38,6 +38,8 @@ final class RefreshTokenService implements RefreshTokenServiceInterface
         return $plainToken;
     }
 
+    
+
     public function validateRefreshToken(string $plainToken): ?RefreshToken
     {
         $tokenHash = hash('sha256', $plainToken);

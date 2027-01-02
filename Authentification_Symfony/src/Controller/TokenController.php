@@ -18,7 +18,7 @@ final class TokenController
     ) {
     }
 
-    #[Route('/auth/token/revoke', name: 'auth_token_revoke', methods: ['POST'])]
+    #[Route('/api/v1/auth/token/revoke', name: 'auth_token_revoke', methods: ['POST'])]
     public function revoke(Request $request): JsonResponse
     {
         try {
@@ -55,6 +55,46 @@ final class TokenController
             'success' => true,
             'message' => 'Refresh token revoked successfully',
             'data' => null,
+        ], 200);
+    }
+
+  #[Route('/api/v1/auth/token/refresh', name: 'auth_token_refresh', methods: ['POST'])]
+ public function refresh(Request $request): JsonResponse
+    {
+        try {
+            $data = $request->toArray();
+        } catch (JsonException) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'Invalid JSON request',
+                'errors' => [],
+            ], 400);
+        }
+
+        $refreshToken = $data['refreshToken'] ?? null;
+
+        if (!is_string($refreshToken) || $refreshToken === '') {
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'Refresh token is required',
+                'errors' => [],
+            ], 400);
+        }
+
+        try {
+            $tokens = $this->refreshTokenService->refreshTokens($refreshToken);
+        } catch (\RuntimeException) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'Refresh token expired or invalid',
+                'errors' => [],
+            ], 401);
+        }
+
+        return new JsonResponse([
+            'success' => true,
+            'message' => 'Tokens refreshed successfully',
+            'data' => $tokens,
         ], 200);
     }
 
