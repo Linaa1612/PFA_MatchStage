@@ -18,4 +18,9 @@ interface UserRepositoryInterface
     public function save(User $user): void;
 
     public function remove(User $user): void;
+    
+    /** @return User[] */
+    public function getPage(int $page, int $limit): array;
+
+    public function countAll(): int;
 }
