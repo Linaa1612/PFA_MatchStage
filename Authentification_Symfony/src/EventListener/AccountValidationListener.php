@@ -17,7 +17,13 @@ final class AccountValidationListener
     {
         $exception = $event->getThrowable();
 
-        if ($event->getRequest()->attributes->get('_route') !== 'api_users_update_me'
+        $messages = [
+            'api_users_update_me' => 'Invalid account information',
+            'api_users_change_password' => 'Invalid password information',
+        ];
+        $route = $event->getRequest()->attributes->get('_route');
+
+        if (!isset($messages[$route])
             || !$exception instanceof HttpExceptionInterface
             || !in_array($exception->getStatusCode(), [400, 415, 422], true)
         ) {
@@ -35,7 +41,7 @@ final class AccountValidationListener
 
         $event->setResponse(new JsonResponse([
             'success' => false,
-            'message' => 'Invalid account information',
+            'message' => $messages[$route],
             'errors' => $errors,
         ], JsonResponse::HTTP_BAD_REQUEST));
     }

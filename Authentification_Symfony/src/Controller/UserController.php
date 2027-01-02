@@ -14,6 +14,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\DTO\UpdateAccountDTO;
 use App\Exception\AccountValidationException;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\DTO\ChangePasswordDTO;
+use App\Exception\InvalidCurrentPasswordException;
 
 #[AsController]
 #[Route('/api/v1/users')]
@@ -44,7 +46,7 @@ final class UserController
             'data' => $account,
         ]);
     }
-        #[Route('/me', name: 'api_users_update_me', methods: ['PATCH'])]
+    #[Route('/me', name: 'api_users_update_me', methods: ['PATCH'])]
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function updateMe(
         #[CurrentUser] AuthenticatedUser $user,
@@ -73,5 +75,23 @@ final class UserController
             'message' => 'Account updated successfully',
             'data' => $account,
         ]);
+    }
+    #[Route('/me/password', name: 'api_users_change_password', methods: ['PATCH'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    public function changePassword(
+        #[CurrentUser] AuthenticatedUser $user,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] ChangePasswordDTO $dto,
+    ): JsonResponse {
+        try {
+            $changed = $this->accountService->changePassword($user->getUserIdentifier(), $dto);
+        } catch (InvalidCurrentPasswordException $e) {
+            return new JsonResponse(['success' => false, 'message' => $e->getMessage(), 'errors' => []], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        if (!$changed) {
+            return new JsonResponse(['success' => false, 'message' => 'User not found', 'errors' => []], JsonResponse::HTTP_NOT_FOUND);
+        }
+
+        return new JsonResponse(['success' => true, 'message' => 'Password changed successfully', 'data' => null]);
     }
 }

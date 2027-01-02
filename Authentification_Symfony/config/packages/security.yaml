@@ -44,7 +44,11 @@ security:
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
         # Routes publiques : aucune authentification obligatoire.
-        - { path: ^/api/v1/(register|login|set-password|token/validate), roles: PUBLIC_ACCESS }
+        #- { path: ^/api/v1/(register|login|set-password|token/validate)$, roles: PUBLIC_ACCESS }
+
+        - { path: ^/api/v1/(register|login|token/validate)$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/set-password/, roles: PUBLIC_ACCESS }
+
 
         - { path: ^/api/v1/(register|login)$, roles: PUBLIC_ACCESS }
 
