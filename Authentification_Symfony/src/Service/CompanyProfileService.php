@@ -53,4 +53,10 @@ final class CompanyProfileService implements CompanyProfileServiceInterface
 
         return $profile;
     }
+    public function getProfile(User $user): ?CompanyProfile
+    {
+        return $this->companyProfileRepository->getByUserId(
+            $user->getId()
+        );
+    }
 }
