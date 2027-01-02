@@ -10,6 +10,8 @@ use App\Entity\User;
 use App\Image\Interfaces\ImageUploaderInterface;
 use App\Repository\Interfaces\CompanyProfileRepositoryInterface;
 use App\Service\Interfaces\CompanyProfileServiceInterface;
+use App\DTO\UpdateCompanyProfileDTO;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use DomainException;
 
 final class CompanyProfileService implements CompanyProfileServiceInterface
@@ -59,4 +61,47 @@ final class CompanyProfileService implements CompanyProfileServiceInterface
             $user->getId()
         );
     }
+    public function updateProfile(User $user,UpdateCompanyProfileDTO $dto): CompanyProfile {
+        $profile = $this->companyProfileRepository->getByUserId(
+            $user->getId()
+        );
+
+        if ($profile === null) {
+            throw new DomainException('Company profile not found.');
+        }
+
+        $profile
+            ->setCompanyName($dto->companyName ?? $profile->getCompanyName())
+            ->setDescription($dto->description)
+            ->setSector($dto->sector)
+            ->setAddress($dto->address)
+            ->setCity($dto->city)
+            ->setWebsite($dto->website)
+            ->setContactPhone($dto->contactPhone)
+            ->setContactEmail($dto->contactEmail);
+
+        $this->companyProfileRepository->save($profile);
+
+        return $profile;
+    }
+    public function updateLogo(User $user,UploadedFile $logo): CompanyProfile {
+        $profile = $this->companyProfileRepository->getByUserId(
+            $user->getId()
+        );
+
+        if ($profile === null) {
+            throw new DomainException('Company profile not found.');
+        }
+
+        $logoPath = $this->imageUploader->upload(
+            $logo,
+            dirname(__DIR__, 2) . '/var/uploads/companies'
+        );
+
+        $profile->setLogo($logoPath);
+
+        $this->companyProfileRepository->save($profile);
+
+        return $profile;
+}
 }
