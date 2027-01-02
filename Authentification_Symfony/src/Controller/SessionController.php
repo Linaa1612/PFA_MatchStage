@@ -16,7 +16,7 @@ final class SessionController extends AbstractController
     ) {
     }
 
-    #[Route('/sessions', name: 'sessions_list', methods: ['GET'])]
+    #[Route('/api/v1/sessions', name: 'sessions_list', methods: ['GET'])]
     public function index(): JsonResponse
     {
         $user = $this->getUser();
@@ -34,7 +34,9 @@ final class SessionController extends AbstractController
         $data = array_map(
             fn ($session) => [
                 'id' => (string) $session->getId(),
-                'expiresAt' => $session->getExpiresAt()->format('Y-m-d\TH:i:s\Z'),
+                'expiresAt' => $session->getExpiresAt()
+                    ->setTimezone(new \DateTimeZone('UTC'))
+                    ->format('Y-m-d\TH:i:s\Z'),
                 'rememberMe' => false,
             ],
             $sessions
@@ -47,7 +49,7 @@ final class SessionController extends AbstractController
         ], 200);
     }
 
-    #[Route('/sessions/{id}', name: 'sessions_revoke_one', methods: ['DELETE'])]
+    #[Route('/api/v1/sessions/{id}', name: 'sessions_revoke_one', methods: ['DELETE'])]
     public function revoke(string $id): JsonResponse
     {
         $user = $this->getUser();
@@ -77,7 +79,7 @@ final class SessionController extends AbstractController
         ], 200);
     }
 
-    #[Route('/sessions', name: 'sessions_revoke_all', methods: ['DELETE'])]
+    #[Route('/api/v1/sessions', name: 'sessions_revoke_all', methods: ['DELETE'])]
     public function revokeAll(): JsonResponse
     {
         $user = $this->getUser();
