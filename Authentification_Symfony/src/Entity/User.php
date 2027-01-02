@@ -12,11 +12,12 @@ use InvalidArgumentException;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 
 #[ORM\Entity(repositoryClass: DoctrineUserRepository::class)]
 #[ORM\Table(name: 'users')]
 #[ORM\HasLifecycleCallbacks]
-class User
+class User implements PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
     #[ORM\Column(type: 'uuid')]
@@ -156,6 +157,11 @@ class User
     }
 
     public function getPasswordHash(): ?string
+    {
+        return $this->passwordHash;
+    }
+    
+    public function getPassword(): ?string
     {
         return $this->passwordHash;
     }
