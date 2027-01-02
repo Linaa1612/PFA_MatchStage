@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\User;
@@ -10,24 +12,24 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 use App\Service\Interfaces\TokenServiceInterface;
 
-class TokenService implements TokenServiceInterface
+final class TokenService implements TokenServiceInterface
 {
     public function __construct(
-    private readonly HeaderAwareJWTEncoderInterface  $jwtEncoder,
+        private readonly HeaderAwareJWTEncoderInterface $jwtEncoder,
 
-    #[Autowire('%env(JWT_ISSUER)%')]
-    private readonly string $jwtIssuer,
+        #[Autowire('%env(JWT_ISSUER)%')]
+        private readonly string $jwtIssuer,
 
-    #[Autowire('%env(JWT_AUDIENCE)%')]
-    private readonly string $jwtAudience,
+        #[Autowire('%env(JWT_AUDIENCE)%')]
+        private readonly string $jwtAudience,
 
-    #[Autowire('%env(int:JWT_TTL)%')]
-    private readonly int $tokenTtl,
+        #[Autowire('%env(int:JWT_TTL)%')]
+        private readonly int $tokenTtl,
 
-    #[Autowire('%env(JWT_ACTIVE_KID)%')]
-    private readonly string $activeKeyId
-) {
-}
+        #[Autowire('%env(JWT_ACTIVE_KID)%')]
+        private readonly string $activeKeyId
+    ) {
+    }
 
     /**
      * Génère un Access Token pour un utilisateur authentifié.

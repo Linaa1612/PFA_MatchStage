@@ -35,6 +35,9 @@
             "./src/Migrations/.gitignore"
         ]
     },
+    "knpuniversity/oauth2-client-bundle": {
+        "version": "v2.20.4"
+    },
     "lexik/jwt-authentication-bundle": {
         "version": "3.2",
         "recipe": {

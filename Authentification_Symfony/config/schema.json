@@ -4054,6 +4054,43 @@
                     "scoped_clients": []
                 }
             },
+            "knpu_oauth2_client": {
+                "$ref": "#/$defs/types/object_null_or_true",
+                "properties": {
+                    "http_client": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": null,
+                        "description": "Service id of HTTP client to use (must implement GuzzleHttp\\ClientInterface)"
+                    },
+                    "http_client_options": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "timeout": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 0
+                            },
+                            "proxy": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "verify": {
+                                "$ref": "#/$defs/types/boolean",
+                                "description": "Use only with proxy option set"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "clients": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "additionalProperties": {
+                            "$ref": "#/$defs/types/object_null_or_true",
+                            "additionalProperties": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        }
+                    }
+                },
+                "additionalProperties": false
+            },
             "lexik_jwt_authentication": {
                 "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
@@ -10022,6 +10059,9 @@
         "http_client": {
             "$ref": "#/$defs/nodes/http_client"
         },
+        "knpu_oauth2_client": {
+            "$ref": "#/$defs/nodes/knpu_oauth2_client"
+        },
         "lexik_jwt_authentication": {
             "$ref": "#/$defs/nodes/lexik_jwt_authentication"
         },
@@ -10071,6 +10111,9 @@
                     "$ref": "#/$defs/nodes/http_client"
                 },
                 "imports": true,
+                "knpu_oauth2_client": {
+                    "$ref": "#/$defs/nodes/knpu_oauth2_client"
+                },
                 "lexik_jwt_authentication": {
                     "$ref": "#/$defs/nodes/lexik_jwt_authentication"
                 },
@@ -10128,6 +10171,9 @@
                 },
                 "http_client": {
                     "$ref": "#/$defs/nodes/http_client"
+                },
+                "knpu_oauth2_client": {
+                    "$ref": "#/$defs/nodes/knpu_oauth2_client"
                 },
                 "lexik_jwt_authentication": {
                     "$ref": "#/$defs/nodes/lexik_jwt_authentication"
