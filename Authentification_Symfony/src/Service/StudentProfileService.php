@@ -71,4 +71,29 @@ final class StudentProfileService implements StudentProfileServiceInterface
 
             return $profile;
         }
+        public function updatePhoto(User $user,UploadedFile $photo): StudentProfile {
+
+                // 1. Récupérer le profil étudiant
+                $profile = $this->studentProfileRepository->getByUserId(
+                    $user->getId()
+                );
+
+                if ($profile === null) {
+                    throw new DomainException('Student profile not found.');
+                }
+
+                // 2. Définir le dossier de stockage
+                $directory = dirname(__DIR__, 2) . '/var/uploads/profiles';
+
+                // 3. Upload sécurisé de la nouvelle photo
+                $photoPath = $this->imageUploader->upload($photo,$directory);
+
+                // 4. Modifier le chemin de la photo
+                $profile->setPhoto($photoPath);
+
+                // 5. Enregistrer la modification
+                $this->studentProfileRepository->save($profile);
+
+                return $profile;
+            }
 }
