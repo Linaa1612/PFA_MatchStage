@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class ImageUploader implements ImageUploaderInterface
 {
- // Taille maximale autorisée : 2 Mo (calculée en octets)
+    // Taille maximale autorisée : 2 Mo (calculée en octets)
     private const MAX_SIZE = 2 * 1024 * 1024;
 
     // Liste des formats d'image autorisés (types MIME réels)
@@ -25,7 +25,7 @@ final class ImageUploader implements ImageUploaderInterface
     public function upload(
         UploadedFile $file,// le fichier envoyer par user 
         string $directory //dossier pour stockage 
-    ): string {
+        ): string {
         if (!$file->isValid()) {
             throw new RuntimeException('Invalid uploaded file.');
         }
