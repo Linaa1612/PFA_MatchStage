@@ -43,4 +43,13 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
         $this->getEntityManager()->remove($user);
         $this->getEntityManager()->flush();
     }
+    public function getPage(int $page, int $limit): array
+    {
+        return $this->findBy([], ['createdAt' => 'DESC', 'id' => 'DESC'], $limit, ($page - 1) * $limit);
+    }
+
+    public function countAll(): int
+    {
+        return $this->count();
+    }
 }
