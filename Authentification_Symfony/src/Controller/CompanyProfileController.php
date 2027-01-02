@@ -7,7 +7,7 @@ namespace App\Controller;
 use App\DTO\CreateCompanyProfileDTO;
 use App\Entity\User;
 use App\Service\Interfaces\CompanyProfileServiceInterface;
-use DomainException;
+
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -15,6 +15,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use App\DTO\UpdateCompanyProfileDTO;
+
+use DomainException;
+use RuntimeException;
+
 #[Route('/api/v1/profiles')]
 final class CompanyProfileController extends AbstractController
 {
@@ -177,6 +181,34 @@ final class CompanyProfileController extends AbstractController
              ]);
          } catch (DomainException $e) {
              return $this->json(['message' => $e->getMessage()], 404);
+         }
+     }
+     #[Route('/company/logo', name: 'update_company_logo', methods: ['POST'])]
+     public function updateLogo(Request $request): JsonResponse
+     {
+         $user = $this->getUser();
+
+         if (!$user instanceof User) {
+             return $this->json(['message' => 'Unauthorized'], 401);
+         }
+
+         $logo = $request->files->get('logo');
+
+         if (!$logo instanceof UploadedFile) {
+             return $this->json(['message' => 'Logo file is required.'], 400);
+         }
+
+         try {
+             $profile = $this->companyProfileService->updateLogo($user, $logo);
+
+             return $this->json([
+                 'message' => 'Company logo updated successfully.',
+                 'logo' => $profile->getLogo(),
+             ]);
+         } catch (DomainException $e) {
+             return $this->json(['message' => $e->getMessage()], 404);
+         } catch (RuntimeException $e) {
+             return $this->json(['message' => $e->getMessage()], 400);
          }
      }
 }
